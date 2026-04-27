@@ -40,28 +40,7 @@ def build_with_func(
                             and the entry point will be <output>/__main__.py
     :return: SkeinConfig
     """
-    args = args or []
-
-    function_name = f"function_{uuid.uuid4()}.dat"
-    function_path = f"{tmp_dir}/{function_name}"
-    val_to_serialize = {"func": func, "args": args}
-    with open(function_path, "wb") as fd:
-        cloudpickle.dump(val_to_serialize, fd)
-
-    if additional_files:
-        additional_files.append(function_path)
-    else:
-        additional_files = [function_path]
-
-    return build(
-        "cluster_pack.skein._execute_fun",
-        [function_name, log_level],
-        package_path,
-        additional_files,
-        tmp_dir,
-        process_logs,
-        allow_large_pex=allow_large_pex,
-    )
+    pass
 
 
 def build(
@@ -87,43 +66,7 @@ def build(
                             and the entry point will be <output>/__main__.py
     :return: SkeinConfig
     """
-    args = args or []
-
-    if not package_path:
-        package_path, _ = uploader.upload_env(allow_large_pex=allow_large_pex)
-
-    python_env_descriptor = packaging.get_pyenv_usage_from_archive(package_path)
-
-    script = _get_script(python_env_descriptor, module_name, args)
-
-    files = _get_files(python_env_descriptor, additional_files, tmp_dir)
-
-    env = {"SKEIN_CONFIG": "./.skein", "GIT_PYTHON_REFRESH": "quiet"}
-
-    if process_logs:
-        process_logs_config = build_with_func(
-            process_logs,
-            ["output.log"],
-            package_path,
-            additional_files=None,
-            tmp_dir=tmp_dir,
-        )
-
-        script = (
-            "cat << EOT >> run.sh" + "\n"
-            f"{script}" + "\n"
-            "EOT" + "\n"
-            "chmod +x run.sh" + "\n"
-            "set -o pipefail" + "\n"
-            "./run.sh 2>&1 | tee output.log" + "\n"
-            "CMD_STATUS=$?" + "\n"
-            f"{process_logs_config.script}" + "\n"
-            "LOG_STATUS=$?" + "\n"
-            "exit $(( $CMD_STATUS || $LOG_STATUS ))" + "\n"
-        )
-        files.update(process_logs_config.files)
-
-    return SkeinConfig(script, files, env)
+    pass
 
 
 def _get_script(
@@ -131,21 +74,7 @@ def _get_script(
     module_name: str,
     args: Optional[List[Any]] = None,
 ) -> str:
-    args = args or []
-
-    launch_options = "-m" if not module_name.endswith(".py") else ""
-    launch_args = " ".join(args)
-
-    cmd = f"{python_env_descriptor.interpreter_cmd} {launch_options} {module_name} {launch_args}"
-
-    script = f"""
-                export PEX_ROOT="./.pex"
-                export PYTHONPATH="."
-                echo "running {cmd}" ..
-                {cmd}
-              """
-
-    return script
+    pass
 
 
 def _get_files(
@@ -153,31 +82,4 @@ def _get_files(
     additional_files: Optional[List[str]] = None,
     tmp_dir: str = packaging._get_tmp_dir(),
 ) -> Dict[str, str]:
-    dict_files_to_upload = {
-        python_env_descriptor.dest_path: python_env_descriptor.path_to_archive
-    }
-    if additional_files:
-        for additional_file in additional_files:
-            dict_files_to_upload[os.path.basename(additional_file)] = additional_file
-
-    editable_requirements = packaging.get_editable_requirements()
-
-    editable_packages = {
-        name: packaging.zip_path(path, False)
-        for name, path in editable_requirements.items()
-    }
-    dict_files_to_upload.update(editable_packages)
-
-    editable_packages_index = f"{tmp_dir}/{packaging.EDITABLE_PACKAGES_INDEX}"
-
-    try:
-        os.remove(editable_packages_index)
-    except OSError:
-        pass
-
-    with open(editable_packages_index, "w+") as file:
-        for repo in editable_requirements.keys():
-            file.write(repo + "\n")
-    dict_files_to_upload[packaging.EDITABLE_PACKAGES_INDEX] = editable_packages_index
-
-    return dict_files_to_upload
+    pass
